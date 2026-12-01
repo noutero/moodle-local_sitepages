@@ -65,6 +65,14 @@ require_once($CFG->dirroot . '/mod/pagetiler/locallib.php');
 require_once($CFG->dirroot . '/mod/pagetiler/includes/bootstrap.php');
 
 $maxbytes = \mod_pagetiler\local\media_uploader::max_bytes($context);
+
+$PAGE->set_url('/local/sitepages/builder.php', ['id' => $page->id]);
+$PAGE->set_pagelayout('popup');
+$PAGE->set_context($context);
+$PAGE->set_title(format_string($page->name) . ' — PageTiler');
+$PAGE->set_heading(format_string($page->name));
+$PAGE->add_body_class('pagetiler-builder-body');
+
 $config = [
     'restUrl' => (new moodle_url('/local/sitepages/api.php'))->out(false) . '?r=',
     'nonce' => sesskey(),
@@ -72,6 +80,7 @@ $config = [
     'adminUrl' => (new moodle_url('/local/sitepages/edit.php', ['id' => $page->id]))->out(false),
     'viewUrl' => local_sitepages_page_url($page)->out(false),
     'widgets' => \PageTiler\Widgets\WidgetRegistry::schemas_for_client(),
+    'themeTokens' => pagetiler_theme_tokens(),
     'media' => [
         'uploadUrl' => (new moodle_url('/local/sitepages/api.php', ['r' => '/media/upload']))->out(false),
         'maxBytes' => $maxbytes,
@@ -81,43 +90,16 @@ $config = [
     'i18n' => array_merge(pagetiler_builder_i18n($maxbytes), [
         'view' => get_string('viewpage', 'local_sitepages'),
     ]),
+    'builderJsUrl' => pagetiler_asset_url('builder.js')->out(false),
 ];
 
-$buildercss = pagetiler_asset_url('builder.css')->out(false);
-$frontendcss = pagetiler_asset_url('frontend.css')->out(false);
-$builderjs = pagetiler_asset_url('builder.js')->out(false);
-$mediajs = pagetiler_asset_url('moodle-media.js')->out(false);
-$configjson = json_encode($config, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
+$PAGE->requires->css(pagetiler_asset_url('frontend.css'));
+$PAGE->requires->css(pagetiler_asset_url('builder.css'));
+// Soft dependency: builder.php only runs when mod_pagetiler is installed.
+$PAGE->requires->js_call_amd('mod_pagetiler/builder_boot', 'init', [$config]);
 
-header('Content-Type: text/html; charset=utf-8');
-// phpcs:disable moodle.Commenting.MissingDocblock
-?>
-<!DOCTYPE html>
-<html lang="<?php echo substr(current_language(), 0, 2); ?>">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?php echo s(format_string($page->name) . ' — PageTiler'); ?></title>
-    <link rel="stylesheet" href="<?php echo s($frontendcss); ?>">
-    <link rel="stylesheet" href="<?php echo s($buildercss); ?>">
-    <style>
-        html, body { margin: 0; padding: 0; height: 100%; }
-        body.pagetiler-builder-body { overflow: hidden; }
-        #pagetiler-app { min-height: 100vh; }
-        .pt-canvas .pagetiler-courses,
-        .pt-canvas .pagetiler-course-cats,
-        .pt-canvas .pagetiler-badges,
-        .pt-canvas .pagetiler-featured-course,
-        .pt-canvas .pagetiler-events,
-        .pt-canvas .pagetiler-announcements { font-size: 13px; }
-    </style>
-</head>
-<body class="pagetiler-builder-body">
-    <div id="pagetiler-app"></div>
-    <script>window.PageTilerConfig = <?php echo $configjson; ?>;</script>
-    <script src="<?php echo s($mediajs); ?>"></script>
-    <script src="<?php echo s($builderjs); ?>"></script>
-</body>
-</html>
-<?php
-exit;
+echo $OUTPUT->header();
+echo $OUTPUT->render_from_template('mod_pagetiler/edit_builder', [
+    'appid' => 'pagetiler-app',
+]);
+echo $OUTPUT->footer();

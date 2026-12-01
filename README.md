@@ -4,7 +4,7 @@ Create custom site pages outside courses (pretty URLs, homepage / My courses ove
 
 **Author:** Bartłomiej Ścibior  
 **License:** GNU GPL v3 or later — see `LICENSE.txt`  
-**Maturity:** Beta (`0.2.0`)
+**Maturity:** Beta (`0.2.1`)
 
 ## Install
 

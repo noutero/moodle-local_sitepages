@@ -185,9 +185,11 @@ function local_sitepages_cohort_options(): array {
     require_once($CFG->dirroot . '/cohort/lib.php');
 
     $options = [];
-    $cohorts = $DB->get_records('cohort', null, 'name ASC', 'id, name, idnumber, visible');
-    foreach ($cohorts as $cohort) {
-        if (empty($cohort->visible) && !has_capability('moodle/cohort:view', context_system::instance())) {
+    $canviewhidden = has_capability('moodle/cohort:view', context_system::instance());
+    // Recordset: sites can have many cohorts; avoid loading the full table into memory.
+    $rs = $DB->get_recordset('cohort', null, 'name ASC', 'id, name, idnumber, visible');
+    foreach ($rs as $cohort) {
+        if (empty($cohort->visible) && !$canviewhidden) {
             continue;
         }
         $label = format_string($cohort->name);
@@ -196,6 +198,7 @@ function local_sitepages_cohort_options(): array {
         }
         $options[(int) $cohort->id] = $label;
     }
+    $rs->close();
     return $options;
 }
 

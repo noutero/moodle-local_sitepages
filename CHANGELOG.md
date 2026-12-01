@@ -1,5 +1,15 @@
 # Site pages (local_sitepages) changelog
 
+## 0.2.2 (beta)
+- Builder shell uses Moodle Templates + AMD (`mod_pagetiler/builder_boot`) instead of inline HTML/JS
+- Cohort form options use a DB recordset (memory-efficient on large sites)
+- Bundled with PageTiler 0.2.3
+
+## 0.2.1 (beta)
+- Bundled with PageTiler 0.2.1
+- Marketplace ZIP English-only (other locales remain in monorepo for AMOS)
+- Catalog preview API uses snake_case MoodleCatalogHelper methods
+
 ## 0.2.0 (beta)
 - Maturity: beta (bundled with PageTiler 0.2.0)
 - Pretty URL prefix setting (e.g. `/sites/slug`) with matching rewrite docs

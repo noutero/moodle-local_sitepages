@@ -80,6 +80,25 @@ try {
     $pathinfo = '/' . ltrim((string) $pathinfo, '/');
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
+    if (preg_match('#^/globals$#', $pathinfo)) {
+        if ($method === 'GET') {
+            local_sitepages_api_json([
+                'globals' => \PageTiler\Documents\GlobalsStore::get(),
+            ]);
+        }
+        if ($method === 'POST' || $method === 'PUT' || $method === 'PATCH') {
+            $body = local_sitepages_api_body();
+            $globals = isset($body['globals']) && is_array($body['globals']) ? $body['globals'] : $body;
+            if (!is_array($globals)) {
+                throw new invalid_parameter_exception('Missing globals');
+            }
+            local_sitepages_api_json([
+                'globals' => \PageTiler\Documents\GlobalsStore::save($globals),
+            ]);
+        }
+        throw new moodle_exception('nopermissions', 'error', '', $method);
+    }
+
     if (preg_match('#^/documents/(\d+)$#', $pathinfo, $m)) {
         $pageid = (int) $m[1];
         $page = local_sitepages_get_page($pageid);
@@ -90,7 +109,7 @@ try {
         if ($method === 'GET') {
             $raw = json_decode((string) ($page->contentjson ?? ''), true);
             $doc = is_array($raw)
-                ? \PageTiler\Security\Sanitizer::sanitize_document($raw)
+                ? \PageTiler\Documents\GlobalsStore::hydrate_document($raw)
                 : \PageTiler\Documents\Document::empty();
             local_sitepages_api_json([
                 'document' => $doc,
@@ -105,11 +124,11 @@ try {
             if (!is_array($document)) {
                 throw new invalid_parameter_exception('Missing document');
             }
-            $clean = \PageTiler\Security\Sanitizer::sanitize_document($document);
+            $stored = \PageTiler\Documents\GlobalsStore::persist_document($document);
             $update = (object) [
                 'id' => $pageid,
                 'editmode' => 'pagetiler',
-                'contentjson' => json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                'contentjson' => json_encode($stored, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
                 'timemodified' => time(),
                 'usermodified' => $USER->id,
             ];
@@ -118,7 +137,7 @@ try {
             }
             $DB->update_record('local_sitepages', $update);
             local_sitepages_api_json([
-                'document' => $clean,
+                'document' => \PageTiler\Documents\GlobalsStore::hydrate_document($stored),
                 'title' => $update->name ?? $page->name,
                 'status' => 'publish',
             ]);
@@ -138,11 +157,11 @@ try {
             }
             $body = local_sitepages_api_body();
             if (is_array($body['document'] ?? null)) {
-                $clean = \PageTiler\Security\Sanitizer::sanitize_document($body['document']);
+                $stored = \PageTiler\Documents\GlobalsStore::persist_document($body['document']);
                 $DB->update_record('local_sitepages', (object) [
                     'id' => $pageid,
                     'editmode' => 'pagetiler',
-                    'contentjson' => json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                    'contentjson' => json_encode($stored, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
                     'timemodified' => time(),
                     'usermodified' => $USER->id,
                 ]);
@@ -151,7 +170,7 @@ try {
             local_sitepages_api_json([
                 'status' => 'publish',
                 'document' => is_array($raw)
-                    ? \PageTiler\Security\Sanitizer::sanitize_document($raw)
+                    ? \PageTiler\Documents\GlobalsStore::hydrate_document($raw)
                     : \PageTiler\Documents\Document::empty(),
             ]);
         }
